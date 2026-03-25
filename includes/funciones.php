@@ -241,68 +241,26 @@ function crear_notificacion($usuario_id, $tipo, $titulo, $mensaje = null, $url =
 function get_estadisticas_generales() {
     try {
         $db = getDB();
-        
-        // Total empresas
-        $stmt = $db->query("SELECT COUNT(*) as total FROM empresas");
-        $total_empresas = $stmt->fetch()['total'];
-        
-        // Empresas activas (consideramos todas como activas si no tienen estado)
-        $stmt = $db->query("SELECT COUNT(*) as total FROM empresas WHERE estado = 'activa' OR estado IS NULL");
-        $total_activas = $stmt->fetch()['total'];
-        
-        // Total rubros únicos
-        $stmt = $db->query("SELECT COUNT(DISTINCT rubro) as total FROM empresas WHERE rubro IS NOT NULL");
-        $total_rubros = $stmt->fetch()['total'];
-        
-        // Total empleados (de datos_empresa o campo dotacion si existe)
-        $stmt = $db->query("SELECT COALESCE(SUM(dotacion_total), 0) as total FROM datos_empresa");
-        $total_empleados = $stmt->fetch()['total'];
-        
-        // Si no hay datos en datos_empresa, estimar
-        if ($total_empleados == 0) {
-            $total_empleados = $total_activas * 15; // Estimado promedio
-        }
-        
-        return [
-            'total_empresas' => $total_empresas,
-            'total_empresas_activas' => $total_activas ?: $total_empresas,
-            'total_rubros' => $total_rubros,
-            'total_empleados' => $total_empleados
-        ];
+        $stmt = $db->query("SELECT * FROM v_estadisticas_generales");
+        return $stmt->fetch();
     } catch (Exception $e) {
         return ['total_empresas_activas' => 0, 'total_empresas' => 0, 'total_empleados' => 0, 'total_rubros' => 0];
     }
 }
 
 /**
- * Obtener rubros con conteo (directo de empresas)
+ * Obtener rubros con conteo
  */
 function get_rubros_con_conteo() {
     try {
         $db = getDB();
         $stmt = $db->query("
-            SELECT 
-                rubro as nombre,
-                COUNT(*) as total_empresas,
-                CASE rubro
-                    WHEN 'TEXTIL' THEN '#3498db'
-                    WHEN 'CONSTRUCCION' THEN '#e74c3c'
-                    WHEN 'CONSTRUCCIÓN' THEN '#e74c3c'
-                    WHEN 'METALURGICA' THEN '#95a5a6'
-                    WHEN 'ALIMENTOS' THEN '#27ae60'
-                    WHEN 'TRANSPORTE' THEN '#f39c12'
-                    WHEN 'RECICLADO' THEN '#2ecc71'
-                    WHEN 'HORMIGON' THEN '#7f8c8d'
-                    WHEN 'ELECTRODOMESTICOS' THEN '#9b59b6'
-                    WHEN 'CALZADOS' THEN '#e67e22'
-                    WHEN 'MEDICAMENTOS' THEN '#1abc9c'
-                    ELSE '#bdc3c7'
-                END as color
-            FROM empresas 
-            WHERE rubro IS NOT NULL AND rubro != ''
-            GROUP BY rubro
-            ORDER BY total_empresas DESC
-            LIMIT 10
+            SELECT r.*, COUNT(e.id) as total_empresas
+            FROM rubros r
+            LEFT JOIN empresas e ON e.rubro = r.nombre AND e.estado = 'activa'
+            WHERE r.activo = 1
+            GROUP BY r.id
+            ORDER BY total_empresas DESC, r.orden ASC
         ");
         return $stmt->fetchAll();
     } catch (Exception $e) {
@@ -349,6 +307,24 @@ function is_valid_cuit($cuit) {
  */
 function get_periodo_actual() {
     return date('Y') . '-Q' . ceil(date('n') / 3);
+}
+
+/**
+ * Convertir URL de YouTube a URL de embed
+ */
+function get_youtube_embed($url) {
+    preg_match('/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]+)/', $url, $m);
+    if (!empty($m[1])) {
+        return 'https://www.youtube.com/embed/' . $m[1];
+    }
+    return $url;
+}
+
+/**
+ * Detectar si una URL es de YouTube
+ */
+function is_youtube_url($url) {
+    return strpos($url, 'youtube.com') !== false || strpos($url, 'youtu.be') !== false;
 }
 
 /**

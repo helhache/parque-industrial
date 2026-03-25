@@ -9,6 +9,21 @@ $page_title = 'Inicio';
 // Obtener estadísticas
 $stats = get_estadisticas_generales();
 
+// Obtener banners del carrusel
+try {
+    $db = getDB();
+    $stmt = $db->query("
+        SELECT * FROM banners
+        WHERE activo = 1
+          AND (fecha_inicio IS NULL OR fecha_inicio <= CURDATE())
+          AND (fecha_fin IS NULL OR fecha_fin >= CURDATE())
+        ORDER BY orden ASC, id ASC
+    ");
+    $banners = $stmt->fetchAll();
+} catch (Exception $e) {
+    $banners = [];
+}
+
 // Obtener empresas destacadas
 try {
     $db = getDB();
@@ -20,10 +35,10 @@ try {
 
 // Obtener últimas noticias
 try {
-    $stmt = $db->query("SELECT p.*, e.nombre as empresa_nombre FROM publicaciones p
-                        LEFT JOIN empresas e ON p.empresa_id = e.id
-                        WHERE p.estado = 'aprobado'
-                        ORDER BY COALESCE(p.fecha_publicacion, p.created_at) DESC LIMIT 3");
+    $stmt = $db->query("SELECT p.*, e.nombre as empresa_nombre FROM publicaciones p 
+                        LEFT JOIN empresas e ON p.empresa_id = e.id 
+                        WHERE p.publicado = 1 AND p.estado = 'aprobado' 
+                        ORDER BY p.fecha_publicacion DESC LIMIT 3");
     $noticias = $stmt->fetchAll();
 } catch (Exception $e) {
     $noticias = [];
@@ -35,13 +50,73 @@ $rubros = get_rubros_con_conteo();
 require_once BASEPATH . '/includes/header.php';
 ?>
 
-<!-- Hero Section -->
+<!-- Hero Carrusel -->
+<?php if (!empty($banners)): ?>
+<div id="heroCarousel" class="carousel slide carousel-fade hero-carousel" data-bs-ride="carousel" data-bs-interval="4000">
+    <?php if (count($banners) > 1): ?>
+    <div class="carousel-indicators">
+        <?php foreach ($banners as $i => $b): ?>
+        <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="<?= $i ?>"
+            <?= $i === 0 ? 'class="active" aria-current="true"' : '' ?>
+            aria-label="Slide <?= $i + 1 ?>"></button>
+        <?php endforeach; ?>
+    </div>
+    <?php endif; ?>
+
+    <div class="carousel-inner">
+        <?php foreach ($banners as $i => $b): ?>
+        <div class="carousel-item <?= $i === 0 ? 'active' : '' ?>">
+
+            <?php if ($b['tipo'] === 'video' && $b['video_url']): ?>
+                <?php if (is_youtube_url($b['video_url'])): ?>
+                <div class="hero-video-wrapper">
+                    <iframe src="<?= e(get_youtube_embed($b['video_url'])) ?>?autoplay=1&mute=1&loop=1&controls=0&playlist=<?= e(basename(get_youtube_embed($b['video_url']))) ?>"
+                        frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+                </div>
+                <?php else: ?>
+                <div class="hero-video-wrapper">
+                    <video autoplay muted loop playsinline>
+                        <source src="<?= UPLOADS_URL ?>/banners/<?= e($b['video_url']) ?>" type="video/mp4">
+                    </video>
+                </div>
+                <?php endif; ?>
+            <?php else: ?>
+                <div class="hero-slide-img" style="background-image: url('<?= $b['imagen'] ? UPLOADS_URL . '/banners/' . e($b['imagen']) : PUBLIC_URL . '/img/hero-parque.jpg' ?>');">
+                </div>
+            <?php endif; ?>
+
+            <div class="hero-carousel-overlay"></div>
+            <div class="carousel-caption hero-carousel-caption">
+                <h1><?= e($b['titulo'] ?: 'Portal Estratégico de Parques Industriales') ?></h1>
+                <?php if ($b['subtitulo']): ?>
+                <p class="hero-subtitle"><?= e($b['subtitulo']) ?></p>
+                <?php else: ?>
+                <p class="hero-subtitle">Información del desarrollo industrial de la provincia de Catamarca</p>
+                <?php endif; ?>
+            </div>
+        </div>
+        <?php endforeach; ?>
+    </div>
+
+    <?php if (count($banners) > 1): ?>
+    <button class="carousel-control-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev">
+        <span class="carousel-control-prev-icon"></span>
+    </button>
+    <button class="carousel-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next">
+        <span class="carousel-control-next-icon"></span>
+    </button>
+    <?php endif; ?>
+</div>
+
+<?php else: ?>
+<!-- Hero estático (sin banners cargados) -->
 <section class="hero-section" style="background-image: url('<?= PUBLIC_URL ?>/img/hero-parque.jpg');">
     <div class="hero-content">
         <h1>Portal Estratégico de Parques Industriales</h1>
         <p class="hero-subtitle">Información del desarrollo industrial de la provincia de Catamarca</p>
     </div>
 </section>
+<?php endif; ?>
 
 <!-- Stat Cards -->
 <div class="stat-cards">

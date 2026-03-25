@@ -73,6 +73,71 @@ img { max-width: 100%; height: auto; }
 .hero-content h1 { font-size: 2.2rem; color: #fff; margin-bottom: 1rem; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
 .hero-subtitle { background: var(--primary); display: inline-block; padding: 10px 30px; border-radius: 30px; font-size: 1rem; }
 
+/* Hero Carousel */
+.hero-carousel { height: 380px; }
+.hero-carousel .carousel-inner,
+.hero-carousel .carousel-item { height: 380px; }
+
+.hero-slide-img {
+    width: 100%;
+    height: 380px;
+    background-size: cover;
+    background-position: center;
+}
+
+.hero-video-wrapper {
+    width: 100%;
+    height: 380px;
+    overflow: hidden;
+    background: #000;
+    position: relative;
+}
+.hero-video-wrapper video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.hero-video-wrapper iframe {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 177.78vh; /* 16:9 */
+    height: 56.25vw;
+    min-width: 100%;
+    min-height: 100%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.hero-carousel-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(26,82,118,0.38), rgba(14,58,82,0.45));
+    z-index: 1;
+}
+
+.hero-carousel-caption {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+    bottom: auto;
+    padding: 20px;
+    text-align: center;
+}
+.hero-carousel-caption h1 {
+    font-size: 2.2rem;
+    color: #fff;
+    margin-bottom: 1rem;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+}
+.hero-carousel .carousel-indicators { z-index: 3; bottom: 15px; }
+.hero-carousel .carousel-control-prev,
+.hero-carousel .carousel-control-next { z-index: 3; }
+
 /* Stat Cards */
 .stat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; margin: -50px auto 40px; position: relative; z-index: 10; padding: 0 15px; max-width: 1200px; }
 .stat-card { background: #fff; border-radius: var(--radius-lg); padding: 25px; text-align: center; box-shadow: var(--shadow-lg); transition: 0.3s; }
